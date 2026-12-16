@@ -1,0 +1,92 @@
+﻿C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\audio\soundEngine.js:67: const filter = ctx.createBiquadFilter();
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\audio\soundEngine.js:73: filter.type = 'lowpass';
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\audio\soundEngine.js:74: filter.frequency.setValueAtTime(750, now + idx * 0.14);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\audio\soundEngine.js:80: osc.connect(filter);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\audio\soundEngine.js:81: filter.connect(gain);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\CafeProps.jsx:81: <meshStandardMaterial color="#d9eef8" transparent opacity={0.85} roughness={0.2} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\CafeProps.jsx:276: <meshBasicMaterial color="#ffd166" transparent opacity={0.85} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\CafeProps.jsx:416: <meshStandardMaterial color="#d8eef8" transparent opacity={0.75} roughness={0.2} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\CafeProps.jsx:440: <meshStandardMaterial color="#eef9ff" transparent opacity={0.28} roughness={0.1} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\CafeProps.jsx:456: <meshBasicMaterial color="#ff7b7b" transparent opacity={0.85} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:15: <meshBasicMaterial color="#ffd166" transparent opacity={0.85} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:621: <color attach="background" args={['#38bdf8']} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:622: <fog attach="fog" args={['#38bdf8', 42, 115]} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:623: <ambientLight intensity={1.35} color="#ffffff" />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:624: <hemisphereLight args={['#ffffff', '#55ad5d', 1.55]} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:625: <directionalLight
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:631: <directionalLight
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:700: <meshStandardMaterial color="#38bdf8" transparent opacity={0.18} roughness={0.1} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:704: <meshStandardMaterial color="#38bdf8" transparent opacity={0.18} roughness={0.1} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\models\ZoneProps.jsx:708: <meshStandardMaterial color="#38bdf8" transparent opacity={0.18} roughness={0.1} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Barista.jsx:179: <meshBasicMaterial color="#000000" transparent opacity={0.14} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\CafeWorld.jsx:91: const freeTables = TABLES.filter((t) => !occupiedTableIds.has(t.id));
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\CafeWorld.jsx:179: const seatedCustomers = customersRef.current.filter((c) => c.status === 'seated');
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\CafeWorld.jsx:410: <Canvas
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Counter.jsx:99: opacity={0.85}
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Customer.jsx:132: style={{ backgroundColor: item.badgeBg }}
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Customer.jsx:141: backgroundColor: barColor,
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\HUD.jsx:7: const COFFEE_ITEMS = MENU_ITEM_LIST.filter((item) => item.category === 'coffee');
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\HUD.jsx:8: const DESSERT_ITEMS = MENU_ITEM_LIST.filter((item) => item.category === 'dessert');
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\HUD.jsx:161: style={{ backgroundColor: heldInfo.badgeBg }}
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\HUD.jsx:198: {/* Start Screen Overlay */}
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\HUD.jsx:200: <div className="screen-overlay screen-overlay--start">
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\HUD.jsx:272: style={{ backgroundColor: item.badgeBg }}
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\HUD.jsx:288: {/* End Screen Overlay */}
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\HUD.jsx:290: <div className="screen-overlay">
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Scene.jsx:55: <meshStandardMaterial color="#d8f0ff" transparent opacity={0.28} roughness={0.1} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Scene.jsx:101: <color attach="background" args={['#dff1ff']} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Scene.jsx:102: <fog attach="fog" args={['#dff1ff', 28, 56]} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Scene.jsx:104: <ambientLight intensity={0.62} color="#fff7eb" />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Scene.jsx:105: <hemisphereLight args={['#fffcf2', '#a8c69f', 0.65]} />
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\components\Scene.jsx:108: <directionalLight
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:27: background-color: #dff1ff;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:44: /* ==================== HUD OVERLAY ==================== */
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:71: background: var(--panel-bg);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:74: backdrop-filter: blur(8px);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:100: background: rgba(255, 240, 239, 0.96);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:123: opacity: 0;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:127: opacity: 1;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:131: opacity: 0;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:174: background: var(--panel-bg);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:180: transition: transform 0.12s ease, background-color 0.15s ease;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:184: background: #ffffff;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:196: background: rgba(60, 47, 54, 0.82);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:218: background: rgba(255, 250, 243, 0.88);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:228: background: #ffffff;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:246: background: var(--lilac);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:251: background: var(--coral);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:256: background: #ece5f2;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:263: background: rgba(255, 250, 243, 0.96);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:281: background: #eadff5;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:287: background: linear-gradient(90deg, #9c74c7, #67ad79);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:294: background: rgba(255, 252, 247, 0.96);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:332: background: #ebe4e8;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:339: transition: width 0.12s linear, background-color 0.25s ease;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:346: background: #f5b935;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:363: background: #4caf68;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:367: background: #e45b58;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:370: /* ==================== START / END SCREEN OVERLAYS ==================== */
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:371: .screen-overlay {
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:379: background: rgba(54, 41, 56, 0.36);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:380: backdrop-filter: blur(5px);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:388: background: var(--cream);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:417: background: #eadff5;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:433: background: rgba(60, 47, 54, 0.78);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:438: backdrop-filter: blur(4px);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:459: background: var(--lilac-soft);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:486: background: #f6eefb;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:533: background: rgba(255, 255, 255, 0.85);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:544: background: #eadff5;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:577: background: var(--lilac-soft);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:617: background: #ffffff;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:644: background: #f6eefb;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:652: background: #efe3f8;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:689: transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:698: background: linear-gradient(135deg, var(--lilac), var(--lilac-dark));
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:709: background: var(--lilac-soft);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:714: background: #e5d6f5;
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:726: background: rgba(38, 28, 42, 0.55);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:727: backdrop-filter: blur(4px);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:737: background: var(--cream);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:761: background: var(--lilac-soft);
+C:\Users\LENOVO\OneDrive\Masaüstü\CAFE OYUNU\src\styles.css:794: background: var(--lilac-soft);

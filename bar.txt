@@ -1,0 +1,528 @@
+﻿=== cafeConfig.js ===
+// Central configuration for Sunny Lilac CafÃ©:
+// menu items, counter stations, table layouts, customer waypoints, and collision boxes.
+
+export const GAME_CONSTANTS = {
+  SHIFT_DURATION_SECONDS: 180, // 3-minute shift
+  PREP_DURATION_SECONDS: 1.5, // ~1.5s preparation timer at stations
+  SCORE_CORRECT: 100,
+  SCORE_PENALTY: -50,
+  BARISTA_SPEED: 5.5,
+  BARISTA_RADIUS: 0.36,
+  STATION_INTERACT_RADIUS: 1.65,
+  TABLE_INTERACT_RADIUS: 1.9,
+  CUSTOMER_SPEED: 2.35,
+  CUSTOMER_PATIENCE_MIN: 28,
+  CUSTOMER_PATIENCE_MAX: 38,
+  SPAWN_INTERVAL_MIN: 3.5,
+  SPAWN_INTERVAL_MAX: 6.2,
+  MAX_ACTIVE_CUSTOMERS: 6,
+};
+
+export const MENU_ITEMS = {
+  espresso: {
+    id: 'espresso',
+    label: 'Espresso',
+    category: 'coffee',
+    color: '#4a2c1d',
+    accentColor: '#d9a066',
+    badgeBg: '#5c3a28',
+    shortLabel: 'ESP',
+  },
+  americano: {
+    id: 'americano',
+    label: 'Americano',
+    category: 'coffee',
+    color: '#6b4226',
+    accentColor: '#f5efe6',
+    badgeBg: '#7a4b2c',
+    shortLabel: 'AMR',
+  },
+  latte: {
+    id: 'latte',
+    label: 'Latte',
+    category: 'coffee',
+    color: '#d9b38c',
+    accentColor: '#fffaf3',
+    badgeBg: '#b8885c',
+    shortLabel: 'LAT',
+  },
+  iced_mocha: {
+    id: 'iced_mocha',
+    label: 'Iced Mocha',
+    category: 'coffee',
+    color: '#8b5a3c',
+    accentColor: '#cfe9f7',
+    badgeBg: '#6d4c41',
+    shortLabel: 'IMC',
+  },
+  croissant: {
+    id: 'croissant',
+    label: 'Croissant',
+    category: 'dessert',
+    color: '#e6a94e',
+    accentColor: '#b8732a',
+    badgeBg: '#c9822b',
+    shortLabel: 'CRO',
+  },
+  cheesecake: {
+    id: 'cheesecake',
+    label: 'Cheesecake',
+    category: 'dessert',
+    color: '#fff1c9',
+    accentColor: '#d94f6d',
+    badgeBg: '#c94a6a',
+    shortLabel: 'CHK',
+  },
+  brownie: {
+    id: 'brownie',
+    label: 'Brownie',
+    category: 'dessert',
+    color: '#4b2a1b',
+    accentColor: '#9c6848',
+    badgeBg: '#4e2c1e',
+    shortLabel: 'BRW',
+  },
+};
+
+export const MENU_ITEM_LIST = Object.values(MENU_ITEMS);
+
+// Separate Coffee Bar Corner (left, X: -8.45..-1.75) and Dessert Showcase (right, X: 1.8..6.65).
+// Stations are spaced 1.65 units apart along X for unambiguous selection.
+export const COUNTER_STATIONS = [
+  {
+    id: 'espresso',
+    type: 'coffee',
+    itemId: 'espresso',
+    label: 'Espresso',
+    position: [-7.4, 0, -5.2],
+    interactPos: [-7.4, 0, -4.15],
+  },
+  {
+    id: 'americano',
+    type: 'coffee',
+    itemId: 'americano',
+    label: 'Americano',
+    position: [-5.75, 0, -5.2],
+    interactPos: [-5.75, 0, -4.15],
+  },
+  {
+    id: 'latte',
+    type: 'coffee',
+    itemId: 'latte',
+    label: 'Latte',
+    position: [-4.1, 0, -5.2],
+    interactPos: [-4.1, 0, -4.15],
+  },
+  {
+    id: 'iced_mocha',
+    type: 'coffee',
+    itemId: 'iced_mocha',
+    label: 'Iced Mocha',
+    position: [-2.45, 0, -5.2],
+    interactPos: [-2.45, 0, -4.15],
+  },
+  {
+    id: 'croissant',
+    type: 'dessert',
+    itemId: 'croissant',
+    label: 'Croissant',
+    position: [2.5, 0, -5.2],
+    interactPos: [2.5, 0, -4.15],
+  },
+  {
+    id: 'cheesecake',
+    type: 'dessert',
+    itemId: 'cheesecake',
+    label: 'Cheesecake',
+    position: [4.15, 0, -5.2],
+    interactPos: [4.15, 0, -4.15],
+  },
+  {
+    id: 'brownie',
+    type: 'dessert',
+    itemId: 'brownie',
+    label: 'Brownie',
+    position: [5.8, 0, -5.2],
+    interactPos: [5.8, 0, -4.15],
+  },
+  {
+    id: 'trash',
+    type: 'trash',
+    itemId: null,
+    label: 'Trash Bin',
+    position: [7.9, 0, -5.0],
+    interactPos: [7.9, 0, -4.15],
+  },
+];
+
+// Doorway is at X = 0, Z = 3.0. Garden gate is at X = 0, Z = 12.0.
+// Every table defines clean waypoints from the parking lot entrance so customers never clip props.
+export const TABLES = [
+  // 3 Indoor CafÃ© Tables
+  {
+    id: 'in-1',
+    area: 'indoor',
+    label: 'Indoor Table 1',
+    position: [-6.2, 0, -1.5],
+    seatPos: [-5.35, 0, -1.5],
+    seatRotationY: -Math.PI / 2,
+    entryWaypoints: [
+      [0, 14.5],
+      [0, -0.25],
+      [-4.6, -0.25],
+      [-4.6, -1.5],
+      [-5.35, -1.5],
+    ],
+  },
+  {
+    id: 'in-2',
+    area: 'indoor',
+    label: 'Indoor Table 2',
+    position: [-6.2, 0, 1.0],
+    seatPos: [-5.35, 0, 1.0],
+    seatRotationY: -Math.PI / 2,
+    entryWaypoints: [
+      [0, 14.5],
+      [0, -0.25],
+      [-4.6, -0.25],
+      [-4.6, 1.0],
+      [-5.35, 1.0],
+    ],
+  },
+  {
+    id: 'in-3',
+    area: 'indoor',
+    label: 'Indoor Table 3',
+    position: [-2.9, 0, -1.5],
+    seatPos: [-2.05, 0, -1.5],
+    seatRotationY: -Math.PI / 2,
+    entryWaypoints: [
+      [0, 14.5],
+      [0, -1.5],
+      [-1.4, -1.5],
+      [-2.05, -1.5],
+    ],
+  },
+  {
+    id: 'in-4',
+    area: 'indoor',
+    label: 'Indoor Table 4',
+    position: [2.8, 0, 1.0],
+    seatPos: [1.95, 0, 1.0],
+    seatRotationY: Math.PI / 2,
+    entryWaypoints: [
+      [0, 14.5],
+      [0, 1.0],
+      [1.4, 1.0],
+      [1.95, 1.0],
+    ],
+  },
+
+  // 2 Study Area Desks (right indoor wing)
+  {
+    id: 'study-1',
+    area: 'study',
+    label: 'Study Desk 1',
+    position: [6.8, 0, -1.4],
+    seatPos: [5.95, 0, -1.4],
+    seatRotationY: Math.PI / 2,
+    entryWaypoints: [
+      [0, 14.5],
+      [0, -0.25],
+      [4.9, -0.25],
+      [4.9, -1.4],
+      [5.95, -1.4],
+    ],
+  },
+  {
+    id: 'study-2',
+    area: 'study',
+    label: 'Study Desk 2',
+    position: [6.8, 0, 1.1],
+    seatPos: [5.95, 0, 1.1],
+    seatRotationY: Math.PI / 2,
+    entryWaypoints: [
+      [0, 14.5],
+      [0, -0.25],
+      [4.9, -0.25],
+      [4.9, 1.1],
+      [5.95, 1.1],
+    ],
+  },
+
+  // 3 Outdoor Garden Tables with Umbrellas
+  {
+    id: 'out-1',
+    area: 'garden',
+    label: 'Garden Table 1',
+    position: [-5.0, 0, 5.8],
+    seatPos: [-4.15, 0, 5.8],
+    seatRotationY: -Math.PI / 2,
+    umbrellaColor: '#b997d6',
+    entryWaypoints: [
+      [0, 14.5],
+      [0, 3.6],
+      [0, 5.8],
+      [-3.4, 5.8],
+      [-4.15, 5.8],
+    ],
+  },
+  {
+    id: 'out-2',
+    area: 'garden',
+    label: 'Garden Table 2',
+    position: [-5.0, 0, 9.2],
+    seatPos: [-4.15, 0, 9.2],
+    seatRotationY: -Math.PI / 2,
+    umbrellaColor: '#55ad5d',
+    entryWaypoints: [
+      [0, 14.5],
+      [0, 3.6],
+      [0, 9.2],
+      [-3.4, 9.2],
+      [-4.15, 9.2],
+    ],
+  },
+  {
+    id: 'out-3',
+    area: 'garden',
+    label: 'Garden Table 3',
+    position: [5.0, 0, 7.5],
+    seatPos: [4.15, 0, 7.5],
+    seatRotationY: Math.PI / 2,
+    umbrellaColor: '#f2b880',
+    entryWaypoints: [
+      [0, 14.5],
+      [0, 3.6],
+      [0, 7.5],
+      [3.4, 7.5],
+      [4.15, 7.5],
+    ],
+  },
+];
+
+// Axis-aligned bounding boxes (XZ plane) for barista collision detection across indoor cafÃ©,
+// study area, flowery garden, mini pool deck, children's playground, and parking lot.
+export const WORLD_BOUNDS = {
+  minX: -36,
+  maxX: 36,
+  minZ: -32,
+  maxZ: 34,
+};
+
+export const COLLIDERS = [
+  // Cafe Perimeter Walls (X: -9.5..9.5, Z: -7.2..3.0)
+  { id: 'wall-back', minX: -9.8, maxX: 9.8, minZ: -7.45, maxZ: -6.95 },
+  { id: 'wall-left', minX: -9.8, maxX: -9.25, minZ: -7.4, maxZ: 3.25 },
+  { id: 'wall-right', minX: 9.25, maxX: 9.8, minZ: -7.4, maxZ: 3.25 },
+  { id: 'wall-front-left', minX: -9.8, maxX: -1.65, minZ: 2.75, maxZ: 3.25 },
+  { id: 'wall-front-right', minX: 1.65, maxX: 9.8, minZ: 2.75, maxZ: 3.25 },
+
+  // Separate Coffee Bar Corner (L-shaped)
+  { id: 'coffee-bar-main', minX: -8.65, maxX: -1.7, minZ: -5.9, maxZ: -4.5 },
+  { id: 'coffee-bar-side', minX: -8.95, maxX: -7.35, minZ: -6.95, maxZ: -5.5 },
+
+  // Separate Dessert Showcase Section + Trash Bin
+  { id: 'dessert-counter', minX: 1.75, maxX: 6.75, minZ: -5.9, maxZ: -4.5 },
+  { id: 'trash-bin', minX: 7.45, maxX: 8.35, minZ: -5.45, maxZ: -4.55 },
+
+  // Center decorative plant between the two corners
+  { id: 'plant-center-back', minX: -0.5, maxX: 0.5, minZ: -6.8, maxZ: -5.8 },
+
+  // Indoor CafÃ© Tables + Chairs footprints
+  { id: 'table-in-1', minX: -7.3, maxX: -5.1, minZ: -2.05, maxZ: -0.95 },
+  { id: 'table-in-2', minX: -7.3, maxX: -5.1, minZ: 0.45, maxZ: 1.55 },
+  { id: 'table-in-3', minX: -4.0, maxX: -1.8, minZ: -2.05, maxZ: -0.95 },
+  { id: 'table-in-4', minX: 1.7, maxX: 3.9, minZ: 0.45, maxZ: 1.55 },
+
+  // Study Area Desks & Bookshelf
+  { id: 'study-desk-1', minX: 5.55, maxX: 7.75, minZ: -2.0, maxZ: -0.8 },
+  { id: 'study-desk-2', minX: 5.55, maxX: 7.75, minZ: 0.5, maxZ: 1.7 },
+  { id: 'study-bookshelf', minX: 8.55, maxX: 9.35, minZ: -1.6, maxZ: 1.6 },
+
+  // Indoor Corner Plants
+  { id: 'plant-in-left-front', minX: -9.05, maxX: -8.15, minZ: 1.75, maxZ: 2.65 },
+  { id: 'plant-in-right-back', minX: 8.2, maxX: 9.1, minZ: -6.8, maxZ: -5.9 },
+
+  // Garden Fencing (with central front gate X: -1.65..1.65, left pool gate Z: 5.4..9.0, right playground gate Z: 5.4..9.0)
+  { id: 'fence-left-top', minX: -9.7, maxX: -9.3, minZ: 3.0, maxZ: 5.4 },
+  { id: 'fence-left-bot', minX: -9.7, maxX: -9.3, minZ: 9.0, maxZ: 12.15 },
+  { id: 'fence-right-top', minX: 9.3, maxX: 9.7, minZ: 3.0, maxZ: 5.4 },
+  { id: 'fence-right-bot', minX: 9.3, maxX: 9.7, minZ: 9.0, maxZ: 12.15 },
+  { id: 'fence-front-left', minX: -9.7, maxX: -1.65, minZ: 11.8, maxZ: 12.2 },
+  { id: 'fence-front-right', minX: 1.65, maxX: 9.7, minZ: 11.8, maxZ: 12.2 },
+
+  // Garden Tables + Chairs
+  { id: 'table-out-1', minX: -6.1, maxX: -3.9, minZ: 5.25, maxZ: 6.35 },
+  { id: 'table-out-2', minX: -6.1, maxX: -3.9, minZ: 8.65, maxZ: 9.75 },
+  { id: 'table-out-3', minX: 3.9, maxX: 6.1, minZ: 6.95, maxZ: 8.05 },
+
+  // Flowery Garden Raised Flower Beds
+  { id: 'flowerbed-front-left', minX: -7.8, maxX: -4.2, minZ: 3.3, maxZ: 4.15 },
+  { id: 'flowerbed-front-right', minX: 4.2, maxX: 7.8, minZ: 3.3, maxZ: 4.15 },
+  { id: 'flowerbed-gate-left', minX: -7.8, maxX: -4.2, minZ: 10.95, maxZ: 11.75 },
+  { id: 'flowerbed-gate-right', minX: 4.2, maxX: 7.8, minZ: 10.95, maxZ: 11.75 },
+
+  // Mini Pool Area (left wing X: -16.5..-9.5)
+  { id: 'pool-lounger-1', minX: -16.2, maxX: -15.4, minZ: 4.6, maxZ: 6.6 },
+  { id: 'pool-lounger-2', minX: -16.2, maxX: -15.4, minZ: 8.0, maxZ: 10.0 },
+
+  // Children's Playground Area (right wing X: 9.5..16.5)
+  { id: 'playground-slide', minX: 13.3, maxX: 15.6, minZ: 4.0, maxZ: 6.0 },
+  { id: 'playground-swings', minX: 12.8, maxX: 15.4, minZ: 8.3, maxZ: 10.3 },
+  { id: 'playground-seesaw', minX: 10.8, maxX: 12.7, minZ: 9.7, maxZ: 10.9 },
+  { id: 'playground-bench', minX: 10.4, maxX: 12.2, minZ: 3.7, maxZ: 4.7 },
+
+  // Parking Lot Vehicles & Streetlamps (Z: 12.5..17.6)
+  { id: 'lamp-left', minX: -3.55, maxX: -2.85, minZ: 12.45, maxZ: 13.15 },
+  { id: 'lamp-right', minX: 2.85, maxX: 3.55, minZ: 12.45, maxZ: 13.15 },
+  { id: 'car-lilac', minX: -14.3, maxX: -12.1, minZ: 14.2, maxZ: 17.5 },
+  { id: 'car-cream', minX: -6.9, maxX: -4.7, minZ: 14.2, maxZ: 17.5 },
+  { id: 'car-mint', minX: 4.9, maxX: 7.1, minZ: 14.1, maxZ: 17.6 },
+  { id: 'car-sky', minX: 12.1, maxX: 14.3, minZ: 14.2, maxZ: 17.5 },
+];
+=== Counter.jsx ===
+import React from 'react';
+import { Html } from '@react-three/drei/web/Html';
+import { COUNTER_STATIONS } from '../config/cafeConfig';
+import {
+  AmericanoStationProp,
+  DessertCaseProp,
+  EspressoMachineProp,
+  IcedMochaStationProp,
+  LatteStationProp,
+  TrashBinProp,
+} from './models/CafeProps';
+
+function StationProp({ station, isHighlighted }) {
+  switch (station.id) {
+    case 'espresso':
+      return <EspressoMachineProp />;
+    case 'americano':
+      return <AmericanoStationProp />;
+    case 'latte':
+      return <LatteStationProp />;
+    case 'iced_mocha':
+      return <IcedMochaStationProp />;
+    case 'croissant':
+    case 'cheesecake':
+    case 'brownie':
+      return <DessertCaseProp itemId={station.itemId} />;
+    case 'trash':
+      return <TrashBinProp isHighlighted={isHighlighted} />;
+    default:
+      return null;
+  }
+}
+
+export default function Counter({ activeStationId, heldItem, isPreparing, showLabels }) {
+  return (
+    <group>
+      {/* Long Service Counter Base (runs from X = -6.05 to +5.7) */}
+      <group position={[-0.18, 0, -4.6]}>
+        {/* Wooden cabinet body */}
+        <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+          <boxGeometry args={[11.75, 0.9, 1.15]} />
+          <meshStandardMaterial color="#c99968" roughness={0.7} />
+        </mesh>
+        {/* Front decorative paneling */}
+        <mesh position={[0, 0.45, 0.59]} receiveShadow>
+          <boxGeometry args={[11.4, 0.68, 0.04]} />
+          <meshStandardMaterial color="#e8d8f2" roughness={0.65} />
+        </mesh>
+        {/* Warm cream marble countertop */}
+        <mesh position={[0, 0.94, 0]} castShadow receiveShadow>
+          <boxGeometry args={[11.95, 0.09, 1.3]} />
+          <meshStandardMaterial color="#fff9f0" roughness={0.35} />
+        </mesh>
+      </group>
+
+      {/* Interactive Stations */}
+      {COUNTER_STATIONS.map((station) => {
+        const isHighlighted = activeStationId === station.id;
+        const isTrash = station.type === 'trash';
+        const yOffset = isTrash ? 0 : 0.985;
+
+        let promptText = null;
+        let promptTone = 'neutral';
+        if (isHighlighted && !isPreparing) {
+          if (isTrash) {
+            if (heldItem) {
+              promptText = 'Discard [E / Space]';
+              promptTone = 'danger';
+            } else {
+              promptText = 'Trash Bin';
+              promptTone = 'muted';
+            }
+          } else if (heldItem) {
+            promptText = 'Hands Full!';
+            promptTone = 'muted';
+          } else {
+            promptText = 'Prepare / Take [E]';
+            promptTone = 'action';
+          }
+        }
+
+        return (
+          <group key={station.id}>
+            {/* Prop positioned on counter or floor (for Trash Bin) */}
+            <group position={[station.position[0], yOffset, station.position[2]]}>
+              <StationProp station={station} isHighlighted={isHighlighted} />
+            </group>
+
+            {/* Floor glow marker at the station's interaction spot */}
+            {!isTrash && isHighlighted && (
+              <mesh
+                position={[station.interactPos[0], 0.02, station.interactPos[2]]}
+                rotation={[-Math.PI / 2, 0, 0]}
+              >
+                <ringGeometry args={[0.38, 0.5, 24]} />
+                <meshBasicMaterial
+                  color={heldItem ? '#b8b2c2' : '#9c6ade'}
+                  transparent
+                  opacity={0.85}
+                />
+              </mesh>
+            )}
+
+            {/* Station Nameplate & Interaction Prompt */}
+            {showLabels && (
+              <Html
+                position={[
+                  station.position[0],
+                  isTrash ? 1.15 : 1.75,
+                  station.position[2],
+                ]}
+                center
+                distanceFactor={14}
+                zIndexRange={[10, 0]}
+                style={{ pointerEvents: 'none' }}
+              >
+                <div className={`station-tag ${isHighlighted ? 'station-tag--active' : ''}`}>
+                  <span className="station-tag__name">{station.label}</span>
+                  {promptText && (
+                    <span className={`station-tag__prompt station-tag__prompt--${promptTone}`}>
+                      {promptText}
+                    </span>
+                  )}
+                </div>
+              </Html>
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+=== CafeProps.jsx fonksiyon listesi ===
+10: export function ItemMesh({ itemId, scale = 1 }) {
+182: export function PlantProp({ variant = 'lilac', scale = 1, position = [0, 0, 0] }) {
+232: export function ChairProp({ position, rotationY = 0, cushionColor = '#b997d6' }) {
+266: export function TableSetProp({ table, isHighlighted, servedItem }) {
+342: export function EspressoMachineProp() {
+366: export function AmericanoStationProp() {
+385: export function LatteStationProp() {
+405: export function IcedMochaStationProp() {
+425: export function DessertCaseProp({ itemId }) {
+450: export function TrashBinProp({ isHighlighted }) {

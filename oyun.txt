@@ -1,0 +1,917 @@
+﻿=== CafeWorld.jsx ===
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import {
+  COUNTER_STATIONS,
+  GAME_CONSTANTS,
+  MENU_ITEMS,
+  MENU_ITEM_LIST,
+  TABLES,
+} from '../config/cafeConfig';
+import { soundEngine } from '../audio/soundEngine';
+import Scene from './Scene';
+import Counter from './Counter';
+import Barista from './Barista';
+import Customer from './Customer';
+
+const SKIN_TONES = ['#f7d6ba', '#e5b895', '#c98e6b', '#8d5d43', '#fde2cc'];
+const HAIR_COLORS = ['#3b2a26', '#6b4731', '#c78c48', '#222228', '#8c4b3b'];
+const SHIRT_COLORS = ['#f08a8a', '#7eb5d6', '#95c78f', '#d4a6e3', '#f2c172', '#82c4bc'];
+const PANTS_COLORS = ['#3f4859', '#5a5048', '#333b44', '#63536b'];
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function randomBetween(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+let nextCustomerId = 1;
+
+function CafeSimulation({
+  gamePhase,
+  sessionKey,
+  heldItem,
+  onSetHeldItem,
+  onScoreChange,
+  onOrderResult,
+  onTimeUpdate,
+  onEndShift,
+  onPromptHintChange,
+}) {
+  const baristaPosRef = useRef({ x: 0, z: -2.4 });
+  const heldItemRef = useRef(heldItem);
+  heldItemRef.current = heldItem;
+
+  const customersRef = useRef([]);
+  const [customers, setCustomers] = useState([]);
+
+  const prepRef = useRef(null);
+  const [prepState, setPrepState] = useState(null);
+
+  const [activeStationId, setActiveStationId] = useState(null);
+  const [highlightedTableId, setHighlightedTableId] = useState(null);
+  const activeStationRef = useRef(null);
+  const highlightedTableRef = useRef(null);
+
+  const [servedTableItems, setServedTableItems] = useState({});
+
+  const shiftTimeRef = useRef(GAME_CONSTANTS.SHIFT_DURATION_SECONDS);
+  const lastReportedSecRef = useRef(GAME_CONSTANTS.SHIFT_DURATION_SECONDS);
+  const spawnTimerRef = useRef(0.8);
+  const uiSyncTimerRef = useRef(0);
+  const prepUiTimerRef = useRef(0);
+
+  // Reset simulation state whenever a new shift starts
+  useEffect(() => {
+    if (gamePhase === 'playing') {
+      customersRef.current = [];
+      setCustomers([]);
+      prepRef.current = null;
+      setPrepState(null);
+      activeStationRef.current = null;
+      setActiveStationId(null);
+      highlightedTableRef.current = null;
+      setHighlightedTableId(null);
+      setServedTableItems({});
+      shiftTimeRef.current = GAME_CONSTANTS.SHIFT_DURATION_SECONDS;
+      lastReportedSecRef.current = GAME_CONSTANTS.SHIFT_DURATION_SECONDS;
+      spawnTimerRef.current = 0.7; // First guest arrives promptly
+      uiSyncTimerRef.current = 0;
+      onPromptHintChange('');
+    }
+  }, [gamePhase, sessionKey, onPromptHintChange]);
+
+  const syncCustomersNow = useCallback(() => {
+    setCustomers([...customersRef.current]);
+  }, []);
+
+  const spawnCustomer = useCallback(() => {
+    const occupiedTableIds = new Set(customersRef.current.map((c) => c.tableId));
+    const freeTables = TABLES.filter((t) => !occupiedTableIds.has(t.id));
+    if (freeTables.length === 0) return;
+
+    const chosenTable = pickRandom(freeTables);
+    const chosenItem = pickRandom(MENU_ITEM_LIST);
+    const patience = randomBetween(
+      GAME_CONSTANTS.CUSTOMER_PATIENCE_MIN,
+      GAME_CONSTANTS.CUSTOMER_PATIENCE_MAX
+    );
+
+    const newCustomer = {
+      id: `cust-${nextCustomerId++}`,
+      tableId: chosenTable.id,
+      orderItemId: chosenItem.id,
+      status: 'walking_in',
+      waypointIndex: 1, // starts at waypoint 0 (garden gate), walks toward waypoint 1
+      position: [...chosenTable.entryWaypoints[0]],
+      patienceLeft: patience,
+      maxPatience: patience,
+      outcome: null,
+      skinColor: pickRandom(SKIN_TONES),
+      hairColor: pickRandom(HAIR_COLORS),
+      shirtColor: pickRandom(SHIRT_COLORS),
+      pantsColor: pickRandom(PANTS_COLORS),
+    };
+
+    customersRef.current.push(newCustomer);
+    soundEngine.playDoorBell();
+    syncCustomersNow();
+  }, [syncCustomersNow]);
+
+  const handleCustomerAdvance = useCallback(
+    (customerId, eventType) => {
+      if (eventType !== 'waypoint_reached') return;
+      const list = customersRef.current;
+      const idx = list.findIndex((c) => c.id === customerId);
+      if (idx === -1) return;
+
+      const cust = list[idx];
+      const table = TABLES.find((t) => t.id === cust.tableId);
+      if (!table) return;
+
+      if (cust.status === 'walking_in') {
+        if (cust.waypointIndex < table.entryWaypoints.length - 1) {
+          cust.waypointIndex += 1;
+        } else {
+          cust.status = 'seated';
+          syncCustomersNow();
+        }
+      } else if (cust.status === 'leaving') {
+        if (cust.waypointIndex < table.entryWaypoints.length - 1) {
+          cust.waypointIndex += 1;
+        } else {
+          // Customer exited cleanly
+          list.splice(idx, 1);
+          setServedTableItems((prev) => {
+            if (!prev[cust.tableId]) return prev;
+            const next = { ...prev };
+            delete next[cust.tableId];
+            return next;
+          });
+          syncCustomersNow();
+        }
+      }
+    },
+    [syncCustomersNow]
+  );
+
+  // Sample proximity every frame and only push React state when nearest target changes
+  const handlePositionSample = useCallback(
+    (bx, bz) => {
+      let bestStation = null;
+      let bestStationDist = Infinity;
+
+      for (let i = 0; i < COUNTER_STATIONS.length; i += 1) {
+        const st = COUNTER_STATIONS[i];
+        const dist = Math.hypot(bx - st.interactPos[0], bz - st.interactPos[2]);
+        if (dist <= GAME_CONSTANTS.STATION_INTERACT_RADIUS && dist < bestStationDist) {
+          bestStationDist = dist;
+          bestStation = st;
+        }
+      }
+
+      let bestTableId = null;
+      let bestTableDist = Infinity;
+
+      if (heldItemRef.current) {
+        // Only highlight tables that currently have a seated customer waiting
+        const seatedCustomers = customersRef.current.filter((c) => c.status === 'seated');
+        for (let i = 0; i < seatedCustomers.length; i += 1) {
+          const table = TABLES.find((t) => t.id === seatedCustomers[i].tableId);
+          if (!table) continue;
+          const dist = Math.hypot(bx - table.position[0], bz - table.position[2]);
+          if (dist <= GAME_CONSTANTS.TABLE_INTERACT_RADIUS && dist < bestTableDist) {
+            bestTableDist = dist;
+            bestTableId = table.id;
+          }
+        }
+      }
+
+      const nextStationId = bestStation ? bestStation.id : null;
+      if (
+        nextStationId !== activeStationRef.current ||
+        bestTableId !== highlightedTableRef.current
+      ) {
+        activeStationRef.current = nextStationId;
+        highlightedTableRef.current = bestTableId;
+        setActiveStationId(nextStationId);
+        setHighlightedTableId(bestTableId);
+
+        if (bestTableId && heldItemRef.current) {
+          const itemLabel = MENU_ITEMS[heldItemRef.current]?.label || '';
+          onPromptHintChange(`Press E or Space to serve ${itemLabel}`);
+        } else if (bestStation) {
+          if (bestStation.type === 'trash') {
+            onPromptHintChange(
+              heldItemRef.current
+                ? 'Press E or Space to discard item'
+                : 'Trash Bin (bring unwanted items here)'
+            );
+          } else if (heldItemRef.current) {
+            onPromptHintChange('Hands are full â€” serve a guest or use the Trash Bin');
+          } else {
+            onPromptHintChange(`Press E or Space to prepare ${bestStation.label}`);
+          }
+        } else {
+          onPromptHintChange('');
+        }
+      }
+    },
+    [onPromptHintChange]
+  );
+
+  // Handle E / Space interaction
+  const handleInteract = useCallback(() => {
+    if (gamePhase !== 'playing') return;
+    if (prepRef.current) return; // Already preparing
+
+    const currentHeld = heldItemRef.current;
+
+    // 1) Delivering to a seated customer's table
+    if (currentHeld && highlightedTableRef.current) {
+      const cust = customersRef.current.find(
+        (c) => c.tableId === highlightedTableRef.current && c.status === 'seated'
+      );
+      if (cust) {
+        const isCorrect = cust.orderItemId === currentHeld;
+        if (isCorrect) {
+          soundEngine.playChime();
+          onScoreChange(GAME_CONSTANTS.SCORE_CORRECT);
+          onOrderResult('served');
+          cust.outcome = 'happy';
+          setServedTableItems((prev) => ({
+            ...prev,
+            [cust.tableId]: currentHeld,
+          }));
+        } else {
+          soundEngine.playBuzz();
+          onScoreChange(GAME_CONSTANTS.SCORE_PENALTY);
+          onOrderResult('failed');
+          cust.outcome = 'upset';
+        }
+
+        cust.status = 'leaving';
+        cust.waypointIndex = 0;
+        onSetHeldItem(null);
+        highlightedTableRef.current = null;
+        setHighlightedTableId(null);
+        onPromptHintChange('');
+        syncCustomersNow();
+        return;
+      }
+    }
+
+    // 2) Interacting with a counter station or trash bin
+    const stId = activeStationRef.current;
+    if (!stId) return;
+    const station = COUNTER_STATIONS.find((s) => s.id === stId);
+    if (!station) return;
+
+    if (station.type === 'trash') {
+      if (currentHeld) {
+        soundEngine.playTrash();
+        onSetHeldItem(null);
+        onPromptHintChange('');
+      }
+      return;
+    }
+
+    if (!currentHeld && station.itemId) {
+      soundEngine.playPrepStart();
+      const nextPrep = {
+        stationId: station.id,
+        itemId: station.itemId,
+        elapsed: 0,
+      };
+      prepRef.current = nextPrep;
+      setPrepState({ ...nextPrep });
+    }
+  }, [
+    gamePhase,
+    onOrderResult,
+    onPromptHintChange,
+    onScoreChange,
+    onSetHeldItem,
+    syncCustomersNow,
+  ]);
+
+  // Main per-frame simulation loop
+  useFrame((_, rawDelta) => {
+    if (gamePhase !== 'playing') return;
+    const delta = Math.min(rawDelta, 0.05);
+
+    // 1. Shift countdown timer
+    shiftTimeRef.current -= delta;
+    const ceilSec = Math.max(0, Math.ceil(shiftTimeRef.current));
+    if (ceilSec !== lastReportedSecRef.current) {
+      lastReportedSecRef.current = ceilSec;
+      onTimeUpdate(ceilSec);
+    }
+    if (shiftTimeRef.current <= 0) {
+      onEndShift();
+      return;
+    }
+
+    // 2. Station preparation timer (~1.5s)
+    if (prepRef.current) {
+      prepRef.current.elapsed += delta;
+      prepUiTimerRef.current += delta;
+      if (prepRef.current.elapsed >= GAME_CONSTANTS.PREP_DURATION_SECONDS) {
+        const finishedItem = prepRef.current.itemId;
+        prepRef.current = null;
+        setPrepState(null);
+        soundEngine.playPrepComplete();
+        onSetHeldItem(finishedItem);
+        onPromptHintChange('');
+      } else if (prepUiTimerRef.current >= 0.05) {
+        prepUiTimerRef.current = 0;
+        setPrepState({ ...prepRef.current });
+      }
+    }
+
+    // 3. Customer spawning
+    spawnTimerRef.current -= delta;
+    if (spawnTimerRef.current <= 0) {
+      if (customersRef.current.length < GAME_CONSTANTS.MAX_ACTIVE_CUSTOMERS) {
+        spawnCustomer();
+      }
+      spawnTimerRef.current = randomBetween(
+        GAME_CONSTANTS.SPAWN_INTERVAL_MIN,
+        GAME_CONSTANTS.SPAWN_INTERVAL_MAX
+      );
+    }
+
+    // 4. Patience drain for seated customers
+    let needsImmediateSync = false;
+    for (let i = 0; i < customersRef.current.length; i += 1) {
+      const cust = customersRef.current[i];
+      if (cust.status === 'seated') {
+        cust.patienceLeft -= delta;
+        if (cust.patienceLeft <= 0) {
+          cust.patienceLeft = 0;
+          cust.status = 'leaving';
+          cust.waypointIndex = 0;
+          cust.outcome = 'upset';
+          soundEngine.playBuzz();
+          onScoreChange(GAME_CONSTANTS.SCORE_PENALTY);
+          onOrderResult('failed');
+          needsImmediateSync = true;
+        }
+      }
+    }
+
+    uiSyncTimerRef.current += delta;
+    if (needsImmediateSync || uiSyncTimerRef.current >= 0.12) {
+      uiSyncTimerRef.current = 0;
+      if (customersRef.current.some((c) => c.status === 'seated') || needsImmediateSync) {
+        syncCustomersNow();
+      }
+    }
+  });
+
+  return (
+    <>
+      <Scene
+        highlightedTableId={highlightedTableId}
+        servedTableItems={servedTableItems}
+      />
+
+      <Counter
+        activeStationId={activeStationId}
+        heldItem={heldItem}
+        isPreparing={Boolean(prepState)}
+        showLabels={gamePhase === 'playing'}
+      />
+
+      <Barista
+        isPlaying={gamePhase === 'playing'}
+        heldItem={heldItem}
+        prepState={prepState}
+        baristaPosRef={baristaPosRef}
+        onInteract={handleInteract}
+        onPositionSample={handlePositionSample}
+      />
+
+      {customers.map((cust) => (
+        <Customer
+          key={cust.id}
+          customer={cust}
+          isServeHighlighted={Boolean(heldItem) && highlightedTableId === cust.tableId}
+          onStateAdvance={handleCustomerAdvance}
+        />
+      ))}
+    </>
+  );
+}
+
+export default function CafeWorld(props) {
+  return (
+    <Canvas flat shadows
+      dpr={[1, 2]}
+      camera={{ position: [0, 11.4, 8.8], fov: 44, near: 0.5, far: 80 }}
+      className="cafe-canvas"
+    >
+      <CafeSimulation {...props} />
+    </Canvas>
+  );
+}
+=== HUD.jsx ===
+import React from 'react';
+import { MENU_ITEMS, MENU_ITEM_LIST } from '../config/cafeConfig';
+import cafeHeroImg from '../../resimler/cafe-hero.jpg';
+import coffeeMenuImg from '../../resimler/coffee-menu.jpg';
+import dessertMenuImg from '../../resimler/dessert-menu.jpg';
+
+const COFFEE_ITEMS = MENU_ITEM_LIST.filter((item) => item.category === 'coffee');
+const DESSERT_ITEMS = MENU_ITEM_LIST.filter((item) => item.category === 'dessert');
+
+const MENU_GUIDE_SECTIONS = [
+  {
+    id: 'coffee',
+    title: 'Coffee Bar Corner',
+    description: 'Brew hot & iced drinks (~1.5s) at the coffee bar.',
+    image: coffeeMenuImg,
+    imageAlt: 'Coffee menu selection: Espresso, Americano, Latte, and Iced Mocha',
+    items: COFFEE_ITEMS,
+  },
+  {
+    id: 'dessert',
+    title: 'Dessert Showcase',
+    description: 'Plate sweet pastries (~1.5s) at the dessert counter.',
+    image: dessertMenuImg,
+    imageAlt: 'Dessert menu selection: Croissant, Cheesecake, and Brownie',
+    items: DESSERT_ITEMS,
+  },
+];
+
+function formatClock(totalSeconds) {
+  const clamped = Math.max(0, Math.ceil(totalSeconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+export function CreditsModal({ isOpen, onClose }) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+      <div className="modal-card">
+        <div className="modal-card__header">
+          <h2 id="credits-title">How It Was Built &amp; Credits</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close modal">
+            âœ•
+          </button>
+        </div>
+
+        <div className="modal-card__body">
+          <p className="modal-intro">
+            <strong>Sunny Lilac CafÃ©</strong> runs 100% client-side in your browser with zero external
+            servers or external media downloads required.
+          </p>
+
+          <h3>Architecture &amp; Techniques</h3>
+          <ul className="credits-list">
+            <li>
+              <strong>Modular 3D Scene:</strong> All architecture, counters, garden umbrellas, props,
+              and characters are constructed using clean low-poly Three.js geometries wrapped in
+              modular components ready for future <code>.glb</code> model replacement.
+            </li>
+            <li>
+              <strong>Procedural Sound Engine:</strong> Positive chimes, brew pops, trash whooshes,
+              doorbells, and alert buzzes are synthesized in real time using the browser&apos;s Web
+              Audio API.
+            </li>
+            <li>
+              <strong>Smooth Collision &amp; AI:</strong> Axis-separated circle-vs-AABB sliding
+              collision keeps barista movement responsive around counters and tables, while
+              waypoint pathfinding guides customers inside and into the garden.
+            </li>
+          </ul>
+
+          <h3>Open-Source Libraries &amp; Licenses</h3>
+          <ul className="credits-list">
+            <li>
+              <strong>React &amp; React DOM</strong> â€” MIT License (Meta Platforms, Inc.)
+            </li>
+            <li>
+              <strong>Three.js</strong> â€” MIT License (Three.js Authors)
+            </li>
+            <li>
+              <strong>@react-three/fiber</strong> â€” MIT License (Poimandres)
+            </li>
+            <li>
+              <strong>@react-three/drei</strong> â€” MIT License (Poimandres)
+            </li>
+            <li>
+              <strong>Vite</strong> â€” MIT License (Evan You &amp; Vite Contributors)
+            </li>
+            <li>
+              <strong>3D Assets &amp; Audio</strong> â€” Original procedural geometries and Web Audio
+              synthesis created for Sunny Lilac CafÃ© (CC0 / MIT-compatible).
+            </li>
+          </ul>
+        </div>
+
+        <div className="modal-card__footer">
+          <button type="button" className="btn btn--primary" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function HUD({
+  gamePhase,
+  score,
+  scoreFeedback,
+  timeLeft,
+  heldItem,
+  ordersServed,
+  ordersFailed,
+  activePromptHint,
+  muted,
+  onToggleMute,
+  onStartShift,
+  onOpenCredits,
+}) {
+  const heldInfo = heldItem ? MENU_ITEMS[heldItem] : null;
+  const isLowTime = timeLeft <= 20 && gamePhase === 'playing';
+
+  return (
+    <div className="hud-layer">
+      {/* Top HUD Bar visible during gameplay */}
+      {gamePhase === 'playing' && (
+        <header className="top-hud">
+          {/* Score Card */}
+          <div className="hud-pill hud-pill--score">
+            <span className="hud-pill__label">SCORE</span>
+            <div className="hud-pill__value-wrap">
+              <span className="hud-pill__value">{score}</span>
+              {scoreFeedback && (
+                <span
+                  key={scoreFeedback.key}
+                  className={`score-delta ${
+                    scoreFeedback.delta > 0 ? 'score-delta--pos' : 'score-delta--neg'
+                  }`}
+                >
+                  {scoreFeedback.delta > 0 ? `+${scoreFeedback.delta}` : scoreFeedback.delta}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Shift Timer */}
+          <div className={`hud-pill hud-pill--timer ${isLowTime ? 'hud-pill--urgent' : ''}`}>
+            <span className="hud-pill__label">SHIFT TIME</span>
+            <span className="hud-pill__value">{formatClock(timeLeft)}</span>
+          </div>
+
+          {/* Held Item Indicator */}
+          <div className="hud-pill hud-pill--held">
+            <span className="hud-pill__label">IN HANDS</span>
+            {heldInfo ? (
+              <div className="held-badge">
+                <span
+                  className="held-badge__dot"
+                  style={{ backgroundColor: heldInfo.badgeBg }}
+                />
+                <span className="held-badge__name">{heldInfo.label}</span>
+              </div>
+            ) : (
+              <span className="held-empty">Empty Hands</span>
+            )}
+          </div>
+
+          {/* Quick Utility Buttons */}
+          <div className="hud-actions">
+            <button
+              type="button"
+              className="hud-btn"
+              onClick={onToggleMute}
+              title={muted ? 'Unmute Sound' : 'Mute Sound'}
+            >
+              {muted ? 'Sound: Off' : 'Sound: On'}
+            </button>
+            <button type="button" className="hud-btn" onClick={onOpenCredits}>
+              Credits
+            </button>
+          </div>
+        </header>
+      )}
+
+      {/* Subtle Bottom Contextual Hint */}
+      {gamePhase === 'playing' && (
+        <div className="bottom-hint">
+          {activePromptHint ? (
+            <span className="bottom-hint__active">{activePromptHint}</span>
+          ) : (
+            <span>Move: WASD / Arrow Keys Â· Interact &amp; Serve: E or Space</span>
+          )}
+        </div>
+      )}
+
+      {/* Start Screen Overlay */}
+      {gamePhase === 'start' && (
+        <div className="screen-overlay screen-overlay--start">
+          <div className="menu-card menu-card--start">
+            <div className="start-hero-layout">
+              <div className="start-hero-media">
+                <img
+                  src={cafeHeroImg}
+                  alt="Sunny Lilac CafÃ© featuring the sunlit interior, coffee bar, and outdoor garden"
+                  className="start-hero-media__img"
+                />
+                <span className="start-hero-media__tag">Indoor &amp; Garden CafÃ©</span>
+              </div>
+
+              <div className="start-hero-copy">
+                <div className="menu-card__badge">3D Barista Simulation</div>
+                <h1 className="menu-card__title">Sunny Lilac CafÃ©</h1>
+                <p className="menu-card__subtitle">
+                  Brew fresh coffee, plate sweet pastries, and keep indoor, study, and garden
+                  guests smiling!
+                </p>
+
+                <div className="menu-card__actions">
+                  <button type="button" className="btn btn--primary btn--large" onClick={onStartShift}>
+                    Start Shift
+                  </button>
+                  <button type="button" className="btn btn--secondary" onClick={onOpenCredits}>
+                    How It Was Built &amp; Credits
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="how-to-play">
+              <h2>How to Play</h2>
+              <div className="how-to-grid how-to-grid--two-col">
+                <div className="how-to-item">
+                  <span className="key-cap">WASD / Arrows</span>
+                  <span>Walk through the indoor cafÃ©, study area, and outdoor garden.</span>
+                </div>
+                <div className="how-to-item">
+                  <span className="key-cap">E or Space</span>
+                  <span>
+                    Prepare items (~1.5s), discard in the Trash Bin, and serve seated guests.
+                  </span>
+                </div>
+                <div className="how-to-item">
+                  <span className="key-cap score-cap-pos">+100 pts</span>
+                  <span>Deliver the exact requested order before patience runs out.</span>
+                </div>
+                <div className="how-to-item">
+                  <span className="key-cap score-cap-neg">-50 pts</span>
+                  <span>Wrong item served or a customer&apos;s patience bar expires.</span>
+                </div>
+              </div>
+
+              <div className="menu-guide">
+                <h3 className="menu-guide__heading">Menu Guide</h3>
+                <div className="menu-guide-grid">
+                  {MENU_GUIDE_SECTIONS.map((section) => (
+                    <div key={section.id} className="menu-guide-card">
+                      <img
+                        src={section.image}
+                        alt={section.imageAlt}
+                        className="menu-guide-card__img"
+                      />
+                      <div className="menu-guide-card__body">
+                        <div className="menu-guide-card__title">{section.title}</div>
+                        <p className="menu-guide-card__desc">{section.description}</p>
+                        <div className="menu-guide-chips">
+                          {section.items.map((item) => (
+                            <span key={item.id} className="menu-chip">
+                              <span
+                                className="menu-chip__dot"
+                                style={{ backgroundColor: item.badgeBg }}
+                              />
+                              {item.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* End Screen Overlay */}
+      {gamePhase === 'ended' && (
+        <div className="screen-overlay">
+          <div className="menu-card">
+            <div className="menu-card__badge">Shift Complete!</div>
+            <h1 className="menu-card__title">Closing Time at Sunny Lilac</h1>
+            <p className="menu-card__subtitle">
+              Here is how your cafÃ© shift went today:
+            </p>
+
+            <div className="summary-grid">
+              <div className="summary-stat summary-stat--highlight">
+                <span className="summary-stat__label">Final Score</span>
+                <span className="summary-stat__value">{score}</span>
+              </div>
+              <div className="summary-stat">
+                <span className="summary-stat__label">Orders Served</span>
+                <span className="summary-stat__value summary-stat__value--good">
+                  {ordersServed}
+                </span>
+              </div>
+              <div className="summary-stat">
+                <span className="summary-stat__label">Missed / Failed</span>
+                <span className="summary-stat__value summary-stat__value--bad">
+                  {ordersFailed}
+                </span>
+              </div>
+            </div>
+
+            <div className="menu-card__actions">
+              <button type="button" className="btn btn--primary btn--large" onClick={onStartShift}>
+                Play Again
+              </button>
+              <button type="button" className="btn btn--secondary" onClick={onOpenCredits}>
+                How It Was Built &amp; Credits
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+=== Customer.jsx ===
+import React, { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei/web/Html';
+import { GAME_CONSTANTS, MENU_ITEMS, TABLES } from '../config/cafeConfig';
+
+/**
+ * Stylized 3D Customer component.
+ * Handles waypoint walking into the cafe/garden, sitting down, displaying the order bubble
+ * with a live patience bar, and walking back out when served or timed out.
+ */
+export default function Customer({ customer, isServeHighlighted, onStateAdvance }) {
+  const groupRef = useRef();
+  const leftLegRef = useRef();
+  const rightLegRef = useRef();
+  const walkCycleRef = useRef(0);
+
+  const table = TABLES.find((t) => t.id === customer.tableId);
+  const item = MENU_ITEMS[customer.orderItemId];
+
+  useFrame((_, rawDelta) => {
+    if (!groupRef.current || !table) return;
+    const delta = Math.min(rawDelta, 0.05);
+
+    if (customer.status === 'walking_in' || customer.status === 'leaving') {
+      const waypoints =
+        customer.status === 'walking_in'
+          ? table.entryWaypoints
+          : [...table.entryWaypoints].reverse();
+
+      const targetWp = waypoints[customer.waypointIndex];
+      if (!targetWp) return;
+
+      const cur = customer.position;
+      const dx = targetWp[0] - cur[0];
+      const dz = targetWp[1] - cur[1];
+      const dist = Math.hypot(dx, dz);
+
+      if (dist < 0.09) {
+        cur[0] = targetWp[0];
+        cur[1] = targetWp[1];
+        onStateAdvance(customer.id, 'waypoint_reached');
+      } else {
+        const step = Math.min(dist, GAME_CONSTANTS.CUSTOMER_SPEED * delta);
+        cur[0] += (dx / dist) * step;
+        cur[1] += (dz / dist) * step;
+        groupRef.current.rotation.y = Math.atan2(dx, dz);
+      }
+
+      groupRef.current.position.set(cur[0], 0, cur[1]);
+      walkCycleRef.current += delta * 10;
+      const swing = Math.sin(walkCycleRef.current) * 0.48;
+      if (leftLegRef.current) leftLegRef.current.rotation.x = swing;
+      if (rightLegRef.current) rightLegRef.current.rotation.x = -swing;
+    } else if (customer.status === 'seated') {
+      // Seated neatly on the chair facing the table
+      groupRef.current.position.set(table.seatPos[0], -0.18, table.seatPos[2]);
+      groupRef.current.rotation.y = table.seatRotationY;
+      if (leftLegRef.current) leftLegRef.current.rotation.x = -1.25;
+      if (rightLegRef.current) rightLegRef.current.rotation.x = -1.25;
+    }
+  });
+
+  const patienceRatio = Math.max(0, Math.min(1, customer.patienceLeft / customer.maxPatience));
+  let barColor = '#56c271';
+  if (patienceRatio < 0.32) {
+    barColor = '#e95f5c';
+  } else if (patienceRatio < 0.62) {
+    barColor = '#f2b144';
+  }
+
+  return (
+    <group
+      ref={groupRef}
+      position={[customer.position[0], customer.status === 'seated' ? -0.18 : 0, customer.position[1]]}
+    >
+      {/* Legs */}
+      <group ref={leftLegRef} position={[-0.1, 0.42, 0]}>
+        <mesh position={[0, -0.2, 0]} castShadow>
+          <capsuleGeometry args={[0.07, 0.22, 6, 10]} />
+          <meshStandardMaterial color={customer.pantsColor} roughness={0.8} />
+        </mesh>
+      </group>
+      <group ref={rightLegRef} position={[0.1, 0.42, 0]}>
+        <mesh position={[0, -0.2, 0]} castShadow>
+          <capsuleGeometry args={[0.07, 0.22, 6, 10]} />
+          <meshStandardMaterial color={customer.pantsColor} roughness={0.8} />
+        </mesh>
+      </group>
+
+      {/* Torso */}
+      <mesh position={[0, 0.72, 0]} castShadow>
+        <capsuleGeometry args={[0.19, 0.32, 8, 12]} />
+        <meshStandardMaterial color={customer.shirtColor} roughness={0.75} />
+      </mesh>
+
+      {/* Arms */}
+      <mesh position={[-0.25, 0.72, 0.05]} rotation={[-0.25, 0, 0.1]} castShadow>
+        <capsuleGeometry args={[0.055, 0.24, 6, 10]} />
+        <meshStandardMaterial color={customer.shirtColor} roughness={0.75} />
+      </mesh>
+      <mesh position={[0.25, 0.72, 0.05]} rotation={[-0.25, 0, -0.1]} castShadow>
+        <capsuleGeometry args={[0.055, 0.24, 6, 10]} />
+        <meshStandardMaterial color={customer.shirtColor} roughness={0.75} />
+      </mesh>
+
+      {/* Head & Hair */}
+      <mesh position={[0, 1.2, 0]} castShadow>
+        <sphereGeometry args={[0.2, 14, 12]} />
+        <meshStandardMaterial color={customer.skinColor} roughness={0.65} />
+      </mesh>
+      <mesh position={[0, 1.28, -0.03]} castShadow>
+        <sphereGeometry args={[0.21, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6]} />
+        <meshStandardMaterial color={customer.hairColor} roughness={0.7} />
+      </mesh>
+      {/* Eyes */}
+      <mesh position={[-0.07, 1.21, 0.175]}>
+        <sphereGeometry args={[0.022, 8, 8]} />
+        <meshStandardMaterial color="#2a2427" />
+      </mesh>
+      <mesh position={[0.07, 1.21, 0.175]}>
+        <sphereGeometry args={[0.022, 8, 8]} />
+        <meshStandardMaterial color="#2a2427" />
+      </mesh>
+
+      {/* Floating Order Bubble & Patience Bar while seated */}
+      {customer.status === 'seated' && item && (
+        <Html position={[0, 2.05, 0]} center zIndexRange={[15, 0]} style={{ pointerEvents: 'none' }}>
+          <div className={`order-bubble ${isServeHighlighted ? 'order-bubble--ready' : ''}`}>
+            <div className="order-bubble__row">
+              <span
+                className="order-bubble__dot"
+                style={{ backgroundColor: item.badgeBg }}
+              />
+              <span className="order-bubble__label">{item.label}</span>
+            </div>
+            <div className="order-bubble__patience-track">
+              <div
+                className="order-bubble__patience-fill"
+                style={{
+                  width: `${Math.round(patienceRatio * 100)}%`,
+                  backgroundColor: barColor,
+                }}
+              />
+            </div>
+            {isServeHighlighted && (
+              <div className="order-bubble__serve">Serve [E / Space]</div>
+            )}
+          </div>
+        </Html>
+      )}
+
+      {/* Brief Floating Feedback when leaving */}
+      {customer.status === 'leaving' && customer.outcome && (
+        <Html position={[0, 1.85, 0]} center zIndexRange={[15, 0]} style={{ pointerEvents: 'none' }}>
+          <div
+            className={`outcome-tag ${
+              customer.outcome === 'happy' ? 'outcome-tag--happy' : 'outcome-tag--upset'
+            }`}
+          >
+            {customer.outcome === 'happy' ? '+100 Lovely!' : '-50 Oh no!'}
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}

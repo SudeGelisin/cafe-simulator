@@ -1,0 +1,100 @@
+﻿=== src\components\Scene.jsx ===
+95: }
+96: 
+97: export default function Scene({ highlightedTableId, servedTableItems }) {
+98:   return (
+99:     <group>
+100:       {/* Bright, sunny, warm cafe lighting */}
+101:       <color attach="background" args={['#dff1ff']} />
+102:       <fog attach="fog" args={['#dff1ff', 28, 56]} />
+103: 
+104:       <ambientLight intensity={0.62} color="#fff7eb" />
+105:       <hemisphereLight args={['#fffcf2', '#a8c69f', 0.65]} />
+106: 
+107:       {/* Warm afternoon sun casting crisp soft shadows */}
+108:       <directionalLight
+109:         position={[12, 18, 14]}
+110:         intensity={1.35}
+111:         color="#fff2d6"
+112:         castShadow
+113:         shadow-mapSize-width={2048}
+114:         shadow-mapSize-height={2048}
+115:         shadow-camera-near={2}
+116:         shadow-camera-far={48}
+117:         shadow-camera-left={-15}
+118:         shadow-camera-right={15}
+119:         shadow-camera-top={16}
+120:         shadow-camera-bottom={-14}
+121:         shadow-bias={-0.0004}
+122:       />
+123: 
+124:       {/* Cozy interior fill light over counter and tables */}
+125:       <pointLight position={[0, 3.6, -2.2]} intensity={0.8} distance={16} color="#ffe7c2" />
+126: 
+127:       {/* ==================== OUTDOOR SURROUNDINGS & GARDEN ==================== */}
+128:       {/* Wide sunny grass ground */}
+129:       <mesh position={[0, -0.04, 3]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+130:         <planeGeometry args={[64, 64]} />
+=== src\components\models\ZoneProps.jsx ===
+605:   );
+606: }
+607: 
+608: export function EveningLightingProp() {
+609:   const lampPositions = [
+610:     [-7.5, 0, 8.5],
+611:     [7.5, 0, 8.5],
+612:     [-13.0, 0, 12.5],
+613:     [13.0, 0, 12.5],
+614:     [0, 0, -9.0],
+615:     [-18.0, 0, -4.0],
+616:     [18.0, 0, -4.0],
+617:   ];
+618: 
+619:   return (
+620:     <group>
+621:       <color attach="background" args={['#38bdf8']} />
+622:       <fog attach="fog" args={['#38bdf8', 42, 115]} />
+623:       <ambientLight intensity={1.35} color="#ffffff" />
+624:       <hemisphereLight args={['#ffffff', '#55ad5d', 1.55]} />
+625:       <directionalLight
+626:         position={[18, 28, 16]}
+627:         intensity={3.1}
+628:         color="#fb923c"
+629:         castShadow
+630:       />
+631:       <directionalLight
+632:         position={[-16, 20, 12]}
+633:         intensity={1.3}
+634:         color="#fde68a"
+635:       />
+636: 
+637:       {lampPositions.map(([lx, ly, lz], idx) => (
+638:         <group key={idx} position={[lx, ly, lz]}>
+639:           <mesh position={[0, 1.2, 0]} castShadow>
+640:             <cylinderGeometry args={[0.06, 0.08, 2.4, 10]} />
+641:             <meshStandardMaterial color="#c2410c" metalness={0.2} roughness={0.4} />
+642:           </mesh>
+643:           <mesh position={[0, 2.5, 0]}>
+644:             <sphereGeometry args={[0.25, 12, 12]} />
+645:             <meshStandardMaterial
+646:               color="#fef08a"
+647:               emissive="#facc15"
+648:               emissiveIntensity={1.25}
+649:             />
+650:           </mesh>
+=== src\components\CafeWorld.jsx ===
+405:   );
+406: }
+407: 
+408: export default function CafeWorld(props) {
+409:   return (
+410:     <Canvas
+411:       shadows
+412:       dpr={[1, 2]}
+413:       camera={{ position: [0, 11.4, 8.8], fov: 44, near: 0.5, far: 80 }}
+414:       className="cafe-canvas"
+415:     >
+416:       <CafeSimulation {...props} />
+417:     </Canvas>
+418:   );
+419: }
